@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 
 import type { GlucoseSource } from '@/data/contracts';
 import { releaseStoppedGlucoseSourceSelection } from '@/data/aaps/localAapsSource';
@@ -214,5 +216,31 @@ describe('connecting a source after AAPS was turned off', () => {
       freshness: 'current',
       isLive: true,
     });
+  });
+});
+
+describe('opening the app while glucose sources are stopped', () => {
+  // DataProvider needs a device runtime to render, so pin the startup contract
+  // in its source: live configuration ends the stopped state before sources
+  // are built, demo configuration keeps it, and only an erase stops startup.
+  const provider = readFileSync(
+    resolve(__dirname, '../src/providers/DataProvider.tsx'),
+    'utf8',
+  );
+  const configure = provider.slice(
+    provider.indexOf('const configure = useCallback('),
+    provider.indexOf('loadOwnedLibreLinkUpConnection(writeLease),'),
+  );
+
+  it('ends the stopped state on every live launch before loading sources', () => {
+    expect(configure).toMatch(
+      /if \(requestedMode === "demo"\) \{[\s\S]*stopAapsLocalSourceForDemoInTransaction[\s\S]*\} else \{[\s\S]*releaseStoppedGlucoseSourceSelection\(writeLease\)/,
+    );
+  });
+
+  it('opens the app even if the release fails, unless an erase superseded it', () => {
+    expect(configure).toMatch(
+      /releaseStoppedGlucoseSourceSelection\(writeLease\)\.catch\(\s*\(error\) => \{\s*if \(isLocalDataWriteSupersededError\(error\)\) throw error;\s*\},?\s*\)/,
+    );
   });
 });
