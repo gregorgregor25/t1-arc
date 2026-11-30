@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   transaction: vi.fn(),
   acquire: vi.fn(),
   cancelAlerts: vi.fn(),
+  run: vi.fn(),
 }));
 
 vi.mock('../modules/t1arc-glucose-display', () => ({
@@ -90,7 +91,10 @@ describe('connecting a source after AAPS was turned off', () => {
     mocks.clear.mockReset().mockImplementation(async () => status(undefined));
     mocks.acquire.mockReset().mockResolvedValue({ epoch: 7 });
     mocks.cancelAlerts.mockReset().mockResolvedValue(undefined);
-    mocks.transaction.mockReset().mockImplementation(async (_lease, work) => work({}));
+    mocks.run.mockReset().mockResolvedValue(undefined);
+    mocks.transaction.mockReset().mockImplementation(
+      async (_lease, work) => work({ runAsync: mocks.run }),
+    );
   });
 
   it('returns the stopped selection to unset', async () => {
@@ -100,6 +104,37 @@ describe('connecting a source after AAPS was turned off', () => {
     expect(mocks.clear).toHaveBeenCalledWith(7);
     expect(mocks.cancelAlerts.mock.invocationCallOrder[0])
       .toBeLessThan(mocks.clear.mock.invocationCallOrder[0]!);
+  });
+
+  it('archives the stopped AAPS session in a committed transaction before clearing', async () => {
+    mocks.status.mockResolvedValue(status('none'));
+    await releaseStoppedGlucoseSourceSelection();
+    expect(mocks.transaction).toHaveBeenCalledTimes(2);
+    expect(mocks.run).toHaveBeenCalledWith(
+      expect.stringContaining('UPDATE glucose_readings'),
+      'aaps-history:7:4:', 'aaps-history', 'aaps-history:7:4:', 'aaps-local',
+    );
+    expect(mocks.run).toHaveBeenCalledWith(
+      'DELETE FROM source_sync_state WHERE source_id = ?', 'aaps-local',
+    );
+    // The archive transaction has finished before the native selection changes.
+    const archiveTransactionEnd = mocks.transaction.mock.results[0]!.value;
+    await archiveTransactionEnd;
+    expect(mocks.run.mock.invocationCallOrder.at(-1))
+      .toBeLessThan(mocks.clear.mock.invocationCallOrder[0]!);
+  });
+
+  it('stops if the source changed between archiving and clearing', async () => {
+    mocks.status
+      .mockResolvedValueOnce(status('none'))
+      .mockResolvedValueOnce({ ...status('none'), selectionGeneration: 5 });
+    await expect(releaseStoppedGlucoseSourceSelection()).rejects.toThrow('changed');
+    expect(mocks.clear).not.toHaveBeenCalled();
+    mocks.status
+      .mockResolvedValueOnce(status('none'))
+      .mockResolvedValueOnce(status('aaps-local'));
+    await expect(releaseStoppedGlucoseSourceSelection()).resolves.toBe(false);
+    expect(mocks.clear).not.toHaveBeenCalled();
   });
 
   it('uses the caller lease so an erase in between rejects the change', async () => {
@@ -129,6 +164,7 @@ describe('connecting a source after AAPS was turned off', () => {
     await expect(releaseStoppedGlucoseSourceSelection()).resolves.toBe(false);
     expect(mocks.clear).not.toHaveBeenCalled();
     expect(mocks.cancelAlerts).not.toHaveBeenCalled();
+    expect(mocks.run).not.toHaveBeenCalled();
   });
 
   it('reports a selection the phone did not clear', async () => {
