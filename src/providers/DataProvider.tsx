@@ -665,8 +665,9 @@ export function DataProvider({ children }: PropsWithChildren) {
           } else {
             // "none" stops every glucose source and has no meaning with live
             // data: it is left by turning AAPS off or by leaving demo mode.
-            // End it here, so people already stuck after 1.8.0 recover on the
-            // next launch without reconnecting. A failure keeps the stopped
+            // Every live configuration ends it, including launch and the
+            // source reload after "Stop using AAPS", so people stuck after
+            // 1.8.0 recover without reconnecting. A failure keeps the stopped
             // state and must not block opening the app.
             await releaseStoppedGlucoseSourceSelection(writeLease).catch(
               (error) => {

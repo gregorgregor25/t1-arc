@@ -234,13 +234,13 @@ describe('opening the app while glucose sources are stopped', () => {
 
   it('ends the stopped state on every live launch before loading sources', () => {
     expect(configure).toMatch(
-      /if \(requestedMode === "demo"\) \{[\s\S]*stopAapsLocalSourceForDemoInTransaction[\s\S]*\} else \{[\s\S]*releaseStoppedGlucoseSourceSelection\(writeLease\)/,
+      /if \(requestedMode === ["']demo["']\) \{[\s\S]*stopAapsLocalSourceForDemoInTransaction[\s\S]*\} else \{[\s\S]*releaseStoppedGlucoseSourceSelection\(writeLease\)/,
     );
   });
 
   it('opens the app even if the release fails, unless an erase superseded it', () => {
     expect(configure).toMatch(
-      /releaseStoppedGlucoseSourceSelection\(writeLease\)\.catch\(\s*\(error\) => \{\s*if \(isLocalDataWriteSupersededError\(error\)\) throw error;\s*\},?\s*\)/,
+      /await releaseStoppedGlucoseSourceSelection\(writeLease\)\.catch\(\s*\(error\) => \{\s*if \(isLocalDataWriteSupersededError\(error\)\) throw error;\s*\},?\s*\)/,
     );
   });
 });
