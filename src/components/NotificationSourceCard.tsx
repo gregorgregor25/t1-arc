@@ -292,14 +292,15 @@ export function NotificationSourceCard({
         rules: [captureRule],
       });
       setStatus(next);
-      if (next.enabled && captureRule.captureGlucose) {
-        await releaseStoppedGlucoseSourceSelection();
-      }
       if (!next.accessGranted) {
         await T1ArcNotificationSource.openNotificationAccessSettingsAsync();
-      } else {
-        schedulePostCommitRefresh();
       }
+      // After the access screen, so a failure here cannot block granting it.
+      const released = next.enabled && captureRule.captureGlucose
+        ? await releaseStoppedGlucoseSourceSelection()
+        : false;
+      // Other connected sources resume showing once the stopped state ends.
+      if (next.accessGranted || released) schedulePostCommitRefresh();
     } catch (caught) {
       setError(
         caught instanceof Error
