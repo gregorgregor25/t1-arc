@@ -55,10 +55,10 @@ In 1.8.0, turning off "AAPS on this phone" stopped every glucose source, and
 connecting LibreLinkUp or another source afterwards did not start it again: the
 source said it was connected, but Today showed no reading and Settings said
 "No glucose source yet". In 1.8.1, connecting or checking a source ends that
-stopped state, and every connected source shows readings again. If this
-happened to you, open the source's page after updating and tap Check
-connection, or connect the source again. Readings that AAPS supplied before it
-was turned off stay in your history.
+stopped state, and so does opening the app. If this happened to you, update
+and open T1 Arc: your connected sources show readings again without
+reconnecting. Readings that AAPS supplied before it was turned off stay in
+your history.
 
 1.8.1 also includes small Expo SDK 57 patch updates. Nothing else changes.
 
