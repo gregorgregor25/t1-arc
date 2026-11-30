@@ -50,6 +50,17 @@ export default {
     return { supported: false, selectedSourceId, selectionGeneration,
       writeEpoch: privateGlucoseWriteEpoch, bufferedCount: 0 };
   },
+  async clearStoppedGlucoseSourceAsync(writeEpoch: number) {
+    if (!validWriteEpoch(writeEpoch) || writeEpoch !== privateGlucoseWriteEpoch) {
+      throw new Error('This glucose selection was superseded by a privacy erase.');
+    }
+    if (selectedSourceId === 'none') {
+      selectedSourceId = undefined;
+      selectionGeneration += 1;
+    }
+    return { supported: false, selectedSourceId, selectionGeneration,
+      writeEpoch: privateGlucoseWriteEpoch, bufferedCount: 0 };
+  },
   async peekAapsReadingsAsync() {
     return [];
   },

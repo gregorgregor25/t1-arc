@@ -15,6 +15,7 @@ import T1ArcNotificationSource, {
   type NotificationSourceStatus,
 } from '../../modules/t1arc-notification-source';
 import { SectionCard } from '@/components/SectionCard';
+import { releaseStoppedGlucoseSourceSelection } from '@/data/aaps/localAapsSource';
 import {
   fixedNotificationUnit,
   normalizeKnownNotificationRule,
@@ -291,6 +292,9 @@ export function NotificationSourceCard({
         rules: [captureRule],
       });
       setStatus(next);
+      if (next.enabled && captureRule.captureGlucose) {
+        await releaseStoppedGlucoseSourceSelection();
+      }
       if (!next.accessGranted) {
         await T1ArcNotificationSource.openNotificationAccessSettingsAsync();
       } else {

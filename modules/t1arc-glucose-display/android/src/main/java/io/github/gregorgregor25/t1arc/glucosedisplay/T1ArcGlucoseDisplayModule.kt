@@ -4126,6 +4126,17 @@ class T1ArcGlucoseDisplayModule : Module() {
       }
     }
 
+    AsyncFunction("clearStoppedGlucoseSourceAsync") Coroutine { writeEpoch: Double ->
+      val context = requireNotNull(appContext.reactContext)
+      T1ArcGlucosePublicationGate.mutateForEpoch(context, writeEpoch) { epoch ->
+        if (AapsLocalStore.clearStoppedSelection(context)) {
+          AapsTreatmentStore.clearForSelectionChange(context)
+          clearPrivateGlucosePublication(context, epoch, "No reading from selected glucose source")
+        }
+        AapsLocalStore.status(context, epoch)
+      }
+    }
+
     AsyncFunction("peekAapsReadingsAsync") Coroutine { limit: Int ->
       val context = requireNotNull(appContext.reactContext)
       T1ArcGlucosePublicationGate.observeCurrent(context) { epoch ->

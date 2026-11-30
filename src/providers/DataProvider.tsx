@@ -13,7 +13,10 @@ import {
 import { AppState, Linking } from "react-native";
 
 import T1ArcGlucoseDisplay from "../../modules/t1arc-glucose-display";
-import { stopAapsLocalSourceForDemoInTransaction } from "@/data/aaps/localAapsSource";
+import {
+  releaseStoppedGlucoseSourceSelection,
+  stopAapsLocalSourceForDemoInTransaction,
+} from "@/data/aaps/localAapsSource";
 import {
   loadNightscoutImportPolicy,
   nightscoutHistoryImporterForPolicy,
@@ -1325,6 +1328,9 @@ export function DataProvider({ children }: PropsWithChildren) {
         if (changesKnownAccount) {
           await foregroundRefreshes.waitForIdle();
         }
+        // A verified sign-in leaves the stopped state left by turning AAPS
+        // off, so the publish below and later syncs can use this source.
+        await releaseStoppedGlucoseSourceSelection(writeLease);
         const activatedAt = Date.now();
         await publishVerifiedLibreSnapshotImmediately({
           persist: async () => undefined,
@@ -1432,6 +1438,7 @@ export function DataProvider({ children }: PropsWithChildren) {
       );
       await seedNightscoutHistoryOnConnect(sourceWriteLease);
       await refreshEarliestLiveDate(() => true, writeLease);
+      await releaseStoppedGlucoseSourceSelection(writeLease);
       sourceChangeRefreshPending.current = true;
       await changeDataMode("live", writeLease);
       await updateGlucoseDisplayFromHistoryWithLease(
@@ -1481,6 +1488,7 @@ export function DataProvider({ children }: PropsWithChildren) {
         }),
       );
       await refreshEarliestLiveDate(() => true, writeLease);
+      await releaseStoppedGlucoseSourceSelection(writeLease);
       await changeDataMode("live", writeLease);
       await updateGlucoseDisplayFromHistoryWithLease(
         writeLease,
@@ -1524,6 +1532,7 @@ export function DataProvider({ children }: PropsWithChildren) {
         }),
       );
       await refreshEarliestLiveDate(() => true, writeLease);
+      await releaseStoppedGlucoseSourceSelection(writeLease);
       await changeDataMode("live", writeLease);
       await updateGlucoseDisplayFromHistoryWithLease(
         writeLease,
@@ -1572,6 +1581,7 @@ export function DataProvider({ children }: PropsWithChildren) {
         }),
       );
       await refreshEarliestLiveDate(() => true, writeLease);
+      await releaseStoppedGlucoseSourceSelection(writeLease);
       await changeDataMode("live", writeLease);
       await updateGlucoseDisplayFromHistoryWithLease(
         writeLease,
