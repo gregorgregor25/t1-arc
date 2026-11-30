@@ -44,6 +44,27 @@ providers does not silently retry with another service. API use is billed by
 the chosen provider; see the official pricing links in Tarv1s settings. No
 model has a Recommended label in this release.
 
+### 1.8.1: Back button on Android 13 to 15, and glucose sources after AAPS
+
+On Android 13, 14 and 15, the Back button or gesture closed T1 Arc instead of
+going back one screen. 1.7.18 and 1.8.0 behave the same way. 1.8.1 turns off
+Android's predictive back setting, so Back goes to the previous screen on every
+supported Android version.
+
+In 1.8.0, turning off "AAPS on this phone" stopped every glucose source, and
+connecting LibreLinkUp or another source afterwards did not start it again: the
+source said it was connected, but Today showed no reading and Settings said
+"No glucose source yet". In 1.8.1, connecting or checking a source ends that
+stopped state, and so does opening the app. If this happened to you, update
+and open T1 Arc: your connected sources show readings again without
+reconnecting. Readings that AAPS supplied before it was turned off stay in
+your history.
+
+1.8.1 also includes small Expo SDK 57 patch updates. Nothing else changes.
+
+The phone version code is 98. The Wear companion and its protocol are unchanged
+since 1.7.18; a working installed companion does not need reinstallation.
+
 ### 1.8.0: redesign, glucose alarms, AAPS on this phone and update alerts
 
 1.8.0 is the first public release since 1.7.18. It includes every change in
