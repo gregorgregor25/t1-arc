@@ -24,6 +24,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 internal const val AAPS_SOURCE_ID = "aaps-local"
+// Saved when AAPS is turned off: no glucose source syncs until another is connected.
+internal const val NO_SOURCE_ID = "none"
 private const val AAPS_PACKAGE = "info.nightscout.androidaps"
 private const val AAPS_ACTION = "info.nightscout.androidaps.status"
 private const val STORE_NAME = "t1arc_glucose_display"
@@ -223,6 +225,22 @@ internal object AapsLocalStore {
       "AAPS source selection could not be saved."
     }
     return next
+  }
+
+  /**
+   * Returns a stopped ("none") selection to the unset state of a new
+   * installation. Any other selection is kept. Returns whether it changed.
+   */
+  fun clearStoppedSelection(context: Context): Boolean {
+    if (selectedSource(context) != NO_SOURCE_ID) return false
+    val next = generation(context) + 1L
+    check(next in 1..MAX_JS_SAFE_INTEGER)
+    check(preferences(context).edit().remove(SOURCE_KEY)
+      .putLong(GENERATION_KEY, next).remove(QUEUE_KEY).remove(QUEUE_IV_KEY)
+      .remove(LATEST_KEY).remove(LATEST_IV_KEY).remove(OVERFLOW_COUNT_KEY).commit()) {
+      "Glucose source selection could not be saved."
+    }
+    return true
   }
 
   private fun queue(context: Context): List<AapsLocalReading> {

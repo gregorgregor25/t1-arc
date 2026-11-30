@@ -15,6 +15,7 @@ import T1ArcNotificationSource, {
   type NotificationSourceStatus,
 } from '../../modules/t1arc-notification-source';
 import { SectionCard } from '@/components/SectionCard';
+import { releaseStoppedGlucoseSourceSelection } from '@/data/aaps/localAapsSource';
 import {
   fixedNotificationUnit,
   normalizeKnownNotificationRule,
@@ -293,9 +294,13 @@ export function NotificationSourceCard({
       setStatus(next);
       if (!next.accessGranted) {
         await T1ArcNotificationSource.openNotificationAccessSettingsAsync();
-      } else {
-        schedulePostCommitRefresh();
       }
+      // After the access screen, so a failure here cannot block granting it.
+      const released = next.enabled && captureRule.captureGlucose
+        ? await releaseStoppedGlucoseSourceSelection()
+        : false;
+      // Other connected sources resume showing once the stopped state ends.
+      if (next.accessGranted || released) schedulePostCommitRefresh();
     } catch (caught) {
       setError(
         caught instanceof Error

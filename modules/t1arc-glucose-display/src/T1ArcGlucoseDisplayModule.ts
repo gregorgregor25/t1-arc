@@ -32,6 +32,8 @@ declare class T1ArcGlucoseDisplayModule extends NativeModule<{
   getPrivateGlucoseWriteEpochAsync(): Promise<number>;
   getAapsLocalStatusAsync(): Promise<AapsLocalStatus>;
   setLocalGlucoseSourceAsync(sourceId: string, writeEpoch: number): Promise<AapsLocalStatus>;
+  /** Returns a stopped ("none") selection to unset; any other selection is kept. */
+  clearStoppedGlucoseSourceAsync(writeEpoch: number): Promise<AapsLocalStatus>;
   peekAapsReadingsAsync(limit: number): Promise<AapsLocalReading[]>;
   acknowledgeAapsReadingsAsync(ids: string[], selectionGeneration: number, writeEpoch: number): Promise<boolean>;
   /** Absent from native builds made before AAPS treatment intake. */

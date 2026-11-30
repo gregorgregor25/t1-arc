@@ -13,7 +13,10 @@ import {
 import { AppState, Linking } from "react-native";
 
 import T1ArcGlucoseDisplay from "../../modules/t1arc-glucose-display";
-import { stopAapsLocalSourceForDemoInTransaction } from "@/data/aaps/localAapsSource";
+import {
+  releaseStoppedGlucoseSourceSelection,
+  stopAapsLocalSourceForDemoInTransaction,
+} from "@/data/aaps/localAapsSource";
 import {
   loadNightscoutImportPolicy,
   nightscoutHistoryImporterForPolicy,
@@ -658,6 +661,18 @@ export function DataProvider({ children }: PropsWithChildren) {
             // transaction repeats this under the writer lock to close races.
             await withLocalDataWriteLeaseTransaction(writeLease, () =>
               stopAapsLocalSourceForDemoInTransaction(writeLease!),
+            );
+          } else {
+            // "none" stops every glucose source and has no meaning with live
+            // data: it is left by turning AAPS off or by leaving demo mode.
+            // Every live configuration ends it, including launch and the
+            // source reload after "Stop using AAPS", so people stuck after
+            // 1.8.0 recover without reconnecting. A failure keeps the stopped
+            // state and must not block opening the app.
+            await releaseStoppedGlucoseSourceSelection(writeLease).catch(
+              (error) => {
+                if (isLocalDataWriteSupersededError(error)) throw error;
+              },
             );
           }
           const [
@@ -1325,6 +1340,9 @@ export function DataProvider({ children }: PropsWithChildren) {
         if (changesKnownAccount) {
           await foregroundRefreshes.waitForIdle();
         }
+        // A verified sign-in leaves the stopped state left by turning AAPS
+        // off, so the publish below and later syncs can use this source.
+        await releaseStoppedGlucoseSourceSelection(writeLease);
         const activatedAt = Date.now();
         await publishVerifiedLibreSnapshotImmediately({
           persist: async () => undefined,
@@ -1432,6 +1450,7 @@ export function DataProvider({ children }: PropsWithChildren) {
       );
       await seedNightscoutHistoryOnConnect(sourceWriteLease);
       await refreshEarliestLiveDate(() => true, writeLease);
+      await releaseStoppedGlucoseSourceSelection(writeLease);
       sourceChangeRefreshPending.current = true;
       await changeDataMode("live", writeLease);
       await updateGlucoseDisplayFromHistoryWithLease(
@@ -1481,6 +1500,7 @@ export function DataProvider({ children }: PropsWithChildren) {
         }),
       );
       await refreshEarliestLiveDate(() => true, writeLease);
+      await releaseStoppedGlucoseSourceSelection(writeLease);
       await changeDataMode("live", writeLease);
       await updateGlucoseDisplayFromHistoryWithLease(
         writeLease,
@@ -1524,6 +1544,7 @@ export function DataProvider({ children }: PropsWithChildren) {
         }),
       );
       await refreshEarliestLiveDate(() => true, writeLease);
+      await releaseStoppedGlucoseSourceSelection(writeLease);
       await changeDataMode("live", writeLease);
       await updateGlucoseDisplayFromHistoryWithLease(
         writeLease,
@@ -1572,6 +1593,7 @@ export function DataProvider({ children }: PropsWithChildren) {
         }),
       );
       await refreshEarliestLiveDate(() => true, writeLease);
+      await releaseStoppedGlucoseSourceSelection(writeLease);
       await changeDataMode("live", writeLease);
       await updateGlucoseDisplayFromHistoryWithLease(
         writeLease,

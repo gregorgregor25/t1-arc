@@ -282,6 +282,50 @@ async function setSelection(sourceId: string) {
   return status;
 }
 
+/**
+ * Turning AAPS off saves "none", which stops every glucose source from syncing
+ * or showing readings. Connecting a source is a new choice, so it returns the
+ * selection to the unset state of a new installation: every connected source
+ * and imported history are used again, as before AAPS was chosen. AAPS and an
+ * unset selection are left unchanged. A failed status read throws, and the
+ * caller's connection attempt reports it. Callers publish the display after.
+ *
+ * Readings from the stopped AAPS session are archived first, in their own
+ * committed transaction, as enabling AAPS does. An unset selection merges every
+ * source, so an unarchived AAPS reading could otherwise become Today's latest
+ * value while native publication, which leaves AAPS out, shows another one.
+ */
+export async function releaseStoppedGlucoseSourceSelection(
+  capturedLease?: LocalDataWriteLease,
+): Promise<boolean> {
+  const lease = capturedLease ?? await acquireLocalDataWriteLease();
+  const observed = await withLocalDataWriteLeaseTransaction(lease, async (transaction) => {
+    const before = await getAapsLocalSourceStatus();
+    if (!before.supported || before.selectedSourceId !== AAPS_NO_SOURCE_ID) {
+      return undefined;
+    }
+    await archiveAapsGlucoseInTransaction(
+      transaction, before.writeEpoch, before.selectionGeneration,
+    );
+    await transaction.runAsync('DELETE FROM source_sync_state WHERE source_id = ?', AAPS_LOCAL_SOURCE_ID);
+    return before;
+  });
+  if (!observed) return false;
+  return withLocalDataWriteLeaseTransaction(lease, async () => {
+    const before = await getAapsLocalSourceStatus();
+    if (before.selectedSourceId !== AAPS_NO_SOURCE_ID) return false;
+    if (before.selectionGeneration !== observed.selectionGeneration) {
+      throw new Error('The active glucose source changed while switching sources back on. Try again.');
+    }
+    await invalidateGlucoseAlertsForSourceReplacement();
+    const next = await T1ArcGlucoseDisplay.clearStoppedGlucoseSourceAsync(lease.epoch);
+    if (next.selectedSourceId !== undefined) {
+      throw new Error('Glucose sources could not be switched back on. Try again.');
+    }
+    return true;
+  });
+}
+
 export function enableAapsLocalSource(): Promise<AapsLocalStatus> {
   return setSelection(AAPS_LOCAL_SOURCE_ID);
 }
