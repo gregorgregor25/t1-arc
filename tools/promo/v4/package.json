@@ -7,11 +7,11 @@
   "private": true,
   "dependencies": {
     "@react-three/fiber": "9.6.1",
-    "@remotion/cli": "4.0.522",
+    "@remotion/cli": "4.0.549",
     "@remotion/fonts": "4.0.522",
     "@remotion/install-whisper-cpp": "4.0.522",
     "@remotion/media": "4.0.522",
-    "@remotion/tailwind-v4": "4.0.522",
+    "@remotion/tailwind-v4": "4.0.549",
     "@remotion/three": "4.0.522",
     "@remotion/transitions": "4.0.522",
     "@types/three": "0.185.4",
